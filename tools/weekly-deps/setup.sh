@@ -283,8 +283,8 @@ else
         "repos/$REPO/environments/$ENVIRONMENT/deployment-branch-policies/$id" >/dev/null
     done < <(gh api "repos/$REPO/environments/$ENVIRONMENT/deployment-branch-policies" \
       --jq '.branch_policies[] | select(.name != "main" or .type != "branch") | .id')
-    if ! gh api "repos/$REPO/environments/$ENVIRONMENT/deployment-branch-policies" \
-      --jq '.branch_policies[].name' | grep -qx main; then
+    if ! grep -qx main < <(gh api "repos/$REPO/environments/$ENVIRONMENT/deployment-branch-policies" \
+      --jq '.branch_policies[].name'); then
       gh api -X POST "repos/$REPO/environments/$ENVIRONMENT/deployment-branch-policies" \
         -f name=main -f type=branch >/dev/null
     fi
