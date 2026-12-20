@@ -8,8 +8,9 @@ task.
 One run does this:
 
 1. Reset the `deps/weekly` branch from `main`.
-2. Fold in the red Dependabot PRs, update what Dependabot skips, re-check overrides, waivers and
-   audit ignores, run `pnpm audit`, bump pnpm, and check dependabot-core#15904.
+2. Close the advisory tasks `main` already fixed, fold in the red Dependabot PRs, update what
+   Dependabot skips, re-check overrides, waivers and audit ignores, run `pnpm audit`, and bump
+   pnpm.
 3. Pass every local check, push, and open or update one PR.
 4. Add a report note to the report task, even when there was nothing to do.
 
@@ -57,6 +58,23 @@ anything. The repo-specific section below names what differs here.
 rewrite it this week either way.
 
 ## 2. Duties
+
+### Advisory tasks
+
+Do this first, before changing anything, so the audit shows `main` as it is.
+
+1. `get_task` on the report task lists the tasks this job filed under `discovered`. Keep the open
+   ones whose title names a GHSA.
+2. Read each with `get_task`. Keep the ones whose `repository` is the one under "This run".
+3. Drop any whose GHSA is listed under `auditConfig.ignoreGhsas` or in `allow-ghsas`. Their own
+   duties below decide when those tasks close, and `pnpm audit` hides the ignored ones.
+4. Run `pnpm audit` at the root and in every other package the repo section names. For each
+   remaining task whose GHSA none of them reports, add a note saying `main` no longer has the
+   advisory, and set the task to `done`.
+
+When this run's changes clear an advisory that has a task, note the weekly PR on that task once the
+PR exists, unless an earlier run already noted the same PR. Leave the status as it is. The next run
+closes the task once the fix is on `main`.
 
 ### Red Dependabot PRs
 
@@ -139,15 +157,15 @@ bump edits every place the version is pinned:
   `node -e 'console.log(Buffer.from(process.argv[1], "base64").toString("hex"))' '<base64>'`.
 - Every other place the repo section lists.
 
-Run `pnpm install` after the bump and keep the lockfile change.
+Then install with the new version, and keep the lockfile change:
 
-### dependabot-core#15904
+```bash
+pnpm dlx pnpm@<v> install
+```
 
-Run `gh issue view 15904 --repo dependabot/dependabot-core --json state,stateReason`. When it is
-closed as completed, file one Fenro task (repository `Daniel88dev/flexi-day-workspace`) to drop
-`pmOnFail: ignore` from every repo's `pnpm-workspace.yaml`, so the lockfile's boot document enforces
-pnpm's version and integrity. Search for it first, as with every task you file: only one run files
-it.
+The runner's `pnpm` is the version `main` pins, and `pmOnFail: ignore` keeps it from switching to
+the one in `packageManager`. Every install after the bump, including one after reverting a
+change, goes through `pnpm dlx` the same way, so the new version writes the lockfile you push.
 
 ## Code-change limit
 
@@ -171,13 +189,13 @@ Commit with messages like `chore(deps): bump vite to 7.4.2`. Then:
 git push --force-with-lease origin deps/weekly
 ```
 
-Write the PR body to `.git/weekly-pr-body.md` (inside `.git`, so it is never committed) and open
-the PR, or edit last week's open one:
+Write the PR body to `/tmp/weekly-pr-body.md`, outside the working tree so it is never committed,
+and open the PR, or edit last week's open one:
 
 ```bash
 gh pr create --base main --head deps/weekly --label dependencies \
-  --title "chore(deps): weekly dependency maintenance <date>" --body-file .git/weekly-pr-body.md
-gh pr edit <number> --title "..." --body-file .git/weekly-pr-body.md
+  --title "chore(deps): weekly dependency maintenance <date>" --body-file /tmp/weekly-pr-body.md
+gh pr edit <number> --title "..." --body-file /tmp/weekly-pr-body.md
 ```
 
 The body has these sections, each with "None" when empty:
@@ -188,7 +206,7 @@ The body has these sections, each with "None" when empty:
   and why, and which were kept.
 - **allowBuilds added**: each entry and the reason in its comment.
 - **Left for you**: release-age reds, what the audit still reports, anything you chose not to do.
-- **Fenro tasks filed**: keys with titles, and existing tasks you added notes to.
+- **Fenro tasks**: keys with titles of the tasks you filed, closed, or added notes to.
 
 When nothing changed compared to `main`, open no PR. If last week's weekly PR is still open in that
 case, close it with a comment saying `main` already has everything it carried.
@@ -204,6 +222,7 @@ Add one note (`add_note`, kind `note`) to the report task named under "This run"
 - Updated: ...
 - Left for you: ...
 - Tasks filed: T-..., T-...
+- Tasks closed: T-..., T-...
 ```
 
 Keep it to those lines. If the run hit trouble, add a last line saying what went wrong.
@@ -215,7 +234,8 @@ add a note to it with this week's finding instead of filing another.
 
 A new task gets:
 
-- `title`: what to do, naming the package and versions (`Bump next to 17 (major)`)
+- `title`: what to do, naming the package and versions (`Bump next to 17 (major)`). A task for
+  an advisory also names its GHSA, which is how a later run finds it to close.
 - `description`: current and target version, why it was left out, what broke or would break, and
   links to the Dependabot PR or advisory
 - `repository`: the repository under "This run"
