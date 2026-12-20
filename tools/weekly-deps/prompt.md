@@ -276,10 +276,15 @@ Templates built with react-email. `build` renders every template and must pass. 
 
 ### Daniel88dev/flexi-day-rn
 
-- Dependabot ignores minor and major updates for `expo`, `expo-*`, `@expo/*` and `jest-expo`, and
-  every update for `react`, `react-dom` and `react-native`. Those move together with the Expo SDK.
-  Run `pnpm expo install --check` to see what the current SDK expects, and `pnpm expo install --fix`
-  to apply it. A new Expo SDK is a major change: file a Fenro task.
+- Dependabot takes minors and patches for `expo`, `expo-*`, `@expo/*`, `jest-expo` and
+  `babel-preset-expo` in one `expo-sdk` group and ignores their majors. It ignores every update for
+  the exact SDK pins, takes only patches for the SDK tilde ranges, and leaves the NativeWind v5
+  release-candidate set pinned (ADR 0001). `docs/ci-and-dependabot.md` and the comments in
+  `.github/dependabot.yml` name each package. Only `pnpm expo install --fix` moves the SDK pins:
+  run `pnpm expo install --check` to see what the current SDK expects, and `--fix` to apply it.
+  When `--fix` fails with `ERR_PNPM_NO_MATURE_MATCHING_VERSION`, install the newest mature release
+  of that package with `pnpm add <pkg>@~<version>` and leave the rest for next week. A new Expo SDK
+  is a major change: file a Fenro task.
 - The pnpm bump also edits the `"pnpm"` version in `eas.json`.
 - `build.production.node` in `eas.json` pins the Node the EAS builder runs, and EAS accepts only an
   exact version there. Move it to the newest Node 24 release past the release-age window. This
