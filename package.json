@@ -58,11 +58,11 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "@playwright/mcp": "^0.0.87",
-    "@sentry/cli": "^4.8.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@playwright/mcp": "^0.0.88",
+    "@sentry/cli": "^4.9.0",
     "eslint": "^10.17.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "prettier": "3.10.3"
   },
   "license": "MIT",
